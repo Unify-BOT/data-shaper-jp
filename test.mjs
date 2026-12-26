@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import{parseJSON,stringifyJSON,jsonToTable,parseCSV,tableToCSV,tableToJSON,selectColumns,protectFormula,findMatches,filterRows,DataError,LIMITS}from"./core.mjs";
+import{parseJSON,stringifyJSON,jsonToTable,parseCSV,tableToCSV,tableToJSON,selectColumns,protectFormula,findMatches,filterRows,DataError,LIMITS,displayText,replaceVisibleText,reconcileVisibleText}from"./core.mjs";
 test("JSONの数値精度、順番、文字列を保持",()=>{const raw='{"2":123456789012345678,"1":-0,"x":1e+30,"語":"春\\n青"}';assert.equal(stringifyJSON(parseJSON(raw),0),raw);assert.match(stringifyJSON(parseJSON(raw),2),/\n  "2": 123456789012345678/);});
 test("JSONを安全なMapで保持し特殊キーを普通の列として扱う",()=>{const v=parseJSON('{"__proto__":{"safe":"値"},"constructor":"文字","prototype":"鍵"}');assert.ok(v instanceof Map);assert.equal(v.get("constructor"),"文字");assert.equal(Object.prototype.safe,undefined);assert.deepEqual(jsonToTable(v).columns,["__proto__","constructor","prototype"]);});
 test("JSONの重複キーとエラー位置",()=>{assert.throws(()=>parseJSON('{\r\n "a":1,\r\n "a":2}'),e=>e instanceof DataError&&e.line===3&&e.column===2);assert.throws(()=>parseJSON('{\n "a": [1,]\n}'),e=>e.line===2&&e.column===10);});
@@ -14,3 +14,16 @@ test("JSONの混在配列を拒否・基本値",()=>{assert.throws(()=>jsonToTab
 test("安全既定で表計算式を無効化（ヘッダーも対象）",()=>{const dangerous=["=1+1","+123","-123","@foo"," \t=1","＝1","\u200b@x","\n文字","\t文字"];for(const x of dangerous){assert.equal(protectFormula(x).value,"'"+x);assert.equal(protectFormula(x).changed,true);}const t={columns:["=列","名称"],rows:[["=1+1","青空"],["普通","0012"]]};const r=tableToCSV(t);assert.equal(r.protectedCells,2);assert.equal(parseCSV(r.text).columns[0],"'=列");assert.equal(tableToCSV(t,{protect:false}).protectedCells,0);assert.equal(protectFormula("商品-1").changed,false);});
 test("検索は文字列一致、行プレビュー上限",()=>{assert.deepEqual(findMatches("青空 青空","青空"),{positions:[0,3],truncated:false});assert.deepEqual(findMatches("aaaa","a",2),{positions:[0,1],truncated:true});const t={columns:["名前"],rows:[["青空"],["山風"],["青空店"]]};assert.deepEqual(filterRows(t,"青空",1),{matches:2,rows:[{index:0,row:["青空"]}]});});
 test("列と行、セルの上限",()=>{assert.throws(()=>parseCSV(Array.from({length:201},(_,i)=>"列"+i).join(",")),DataError);assert.throws(()=>parseCSV("a\n"+"x\n".repeat(5001)),DataError);assert.throws(()=>selectColumns({columns:["a"],rows:[["1"]]},[0,0]),TypeError);});
+test("textarea表示がLFでも元のCRLF・CRを保持し貼付けと編集を反映",()=>{
+  const raw="\uFEFF名,メモ\r\n青空,\"一行目\r\n二行目\"\r\n";
+  const shown=displayText(raw);
+  assert.equal(reconcileVisibleText(raw,shown),raw);
+  const edited=shown.replace("青空","山風");
+  const changed=reconcileVisibleText(raw,edited);
+  assert.equal(changed,raw.replace("青空","山風"));
+  assert.equal(parseCSV(changed).rows[0][1],"一行目\r\n二行目");
+  const inserted=replaceVisibleText(changed,edited.indexOf("一行目"),edited.indexOf("一行目")+3,"先頭\r\n追加");
+  assert.equal(parseCSV(inserted).rows[0][1],"先頭\r\n追加\r\n二行目");
+  assert.equal(tableToCSV(parseCSV(inserted),{protect:false}).text,"名,メモ\r\n山風,\"先頭\r\n追加\r\n二行目\"");
+  assert.equal(reconcileVisibleText("a\rb","a\nb"),"a\rb");
+});
