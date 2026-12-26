@@ -14,6 +14,23 @@ export function position(text,index){
 }
 const bytes=s=>new TextEncoder().encode(s).length;
 export function inputBytes(s){return bytes(String(s));}
+// textareaはCRLF/CRをLFに変えるため、元の文字列と表示を分けて扱う。
+export function displayText(raw){return String(raw).replace(/\r\n?/g,"\n");}
+function rawOffset(raw,visibleOffset){
+  let i=0,n=0;while(n<visibleOffset&&i<raw.length){i+=raw[i]==="\r"&&raw[i+1]==="\n"?2:1;n++;}return i;
+}
+export function replaceVisibleText(raw,start,end,inserted){
+  const old=displayText(raw),intended=old.slice(0,start)+displayText(inserted)+old.slice(end);
+  const candidate=raw.slice(0,rawOffset(raw,start))+inserted+raw.slice(rawOffset(raw,end));
+  return displayText(candidate)===intended?candidate:intended;
+}
+export function reconcileVisibleText(raw,visible){
+  const old=displayText(raw);if(old===visible)return raw;
+  let start=0,end=old.length,newEnd=visible.length;
+  while(start<end&&start<newEnd&&old[start]===visible[start])start++;
+  while(end>start&&newEnd>start&&old[end-1]===visible[newEnd-1]){end--;newEnd--;}
+  return replaceVisibleText(raw,start,end,visible.slice(start,newEnd));
+}
 function checkInput(s){if(typeof s!=="string")throw new TypeError("文字列を指定してください");if(s.length>LIMITS.bytes||bytes(s)>LIMITS.bytes)throw new DataError("入力はUTF-8で1 MiB以内にしてください");return s.charCodeAt(0)===0xFEFF?s.slice(1):s;}
 export class JsonNumber{constructor(raw){this.raw=raw;Object.freeze(this);}}
 const numberPattern=/-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
