@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="入力を送信せず、JSONとCSVの整形・変換・検証・列選択ができる無料のデータ整形ツール。">
+<meta name="theme-color" content="#f5f7f8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src 'self' data:;connect-src 'none';base-uri 'none';form-action 'none';object-src 'none'">
+<title>データ整形ツール</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top"><div class="top-inner"><div class="brand"><span class="mark" aria-hidden="true">≡</span><span>データ整形</span></div><span class="private"><i aria-hidden="true"></i> 入力は端末内だけ</span></div></header>
+<main class="wrap">
+<section class="intro"><p class="eyebrow">データの下準備</p><h1>データ整形ツール</h1><p>JSON・CSVを、読みやすく、使いやすく。貼り付けるだけで整形・変換できます。</p></section>
+<section class="toolbar card" aria-label="変換設定">
+  <div class="setting mode"><label for="mode">変換する形式</label><select id="mode"><option value="format">JSON を整形</option><option value="compact">JSON を圧縮</option><option value="jsoncsv">JSON → CSV</option><option value="csvjson">CSV → JSON</option></select></div>
+  <div class="setting" id="indent-wrap"><label for="indent">字下げ</label><select id="indent"><option value="2">2文字</option><option value="4">4文字</option></select></div>
+  <div class="setting" id="delimiter-wrap" hidden><label for="delimiter">区切り文字</label><select id="delimiter"><option value=",">カンマ</option><option value="tab">タブ</option><option value=";">セミコロン</option></select></div>
+  <label class="check setting" id="header-wrap" hidden><input type="checkbox" id="header" checked> 先頭行を列名にする</label>
+  <button id="run" type="button" class="primary">変換する <span aria-hidden="true">→</span></button>
+</section>
+<div id="notice" role="status" class="notice"><span class="notice-dot" aria-hidden="true"></span><span id="status">入力してください。1 MiBまで処理できます。</span></div>
+<div id="error" role="alert" class="error" hidden></div>
+<section class="editors" aria-label="データ入出力">
+  <article class="card editor"><div class="card-head"><div><h2>入力データ <span class="tag" id="input-format">JSON</span></h2><p>貼り付け、またはファイルを選択</p></div><div class="actions"><button id="sample" class="sub" type="button">架空サンプル</button><button id="clear" class="sub" type="button">消去</button></div></div>
+    <label class="file-picker"><input id="file" type="file" accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/plain"><span aria-hidden="true">＋</span> ファイルを開く</label>
+    <label class="sr" for="input">入力データ</label><textarea id="input" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="1048576" placeholder="ここにJSONを貼り付けてください"></textarea>
+    <div class="editor-foot"><span id="input-count">0 B / 1 MiB</span><span>保存・送信しません</span></div>
+  </article>
+  <article class="card editor"><div class="card-head"><div><h2>変換結果 <span class="tag" id="output-format">JSON</span></h2><p>確認してからコピー・保存</p></div><div class="actions"><button id="copy" class="sub" type="button" disabled>コピー</button><button id="download" class="sub solid" type="button" disabled>保存する</button></div></div>
+    <div class="output-options" id="csv-options" hidden><label class="check"><input type="checkbox" id="protect" checked> 表計算式を無効化</label><label class="check"><input type="checkbox" id="bom" checked> 保存時にUTF-8 BOMを付ける</label></div>
+    <p class="formula-note" id="formula-note" hidden>危険な先頭文字に「'」を付けて、表計算ソフトの式としての実行を防ぎます。</p>
+    <label class="sr" for="output">変換結果</label><textarea id="output" spellcheck="false" readonly wrap="off" placeholder="変換の結果がここに表示されます"></textarea>
+    <div class="editor-foot"><span id="output-count">0 B</span><span id="protection-count"></span></div>
+  </article>
+</section>
+<section class="card search-card" aria-label="結果の検索">
+ <div class="section-head"><div><h2>結果を検索</h2><p>大文字・小文字を区別して文字列を確認できます。</p></div><span id="search-count" class="tag">未検索</span></div>
+ <div class="search-row"><label for="search" class="sr">検索する文字</label><input type="search" id="search" placeholder="例：青空" maxlength="200"><button id="next" type="button" class="sub" disabled>次の一致</button></div>
+</section>
+<section class="card table-card" id="preview-section" hidden aria-label="列の選択と表の確認">
+ <div class="section-head"><div><h2>列の選択とプレビュー</h2><p>選択した列だけを変換・保存します。元データは変更しません。</p></div><span id="table-count" class="tag"></span></div>
+ <div class="column-actions"><button id="all-cols" type="button" class="sub">すべて選択</button><button id="no-cols" type="button" class="sub">選択解除</button></div>
+ <div id="columns" class="columns"></div><div class="table-scroll" tabindex="0" aria-label="プレビュー表"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+ <p class="hint" id="preview-hint"></p>
+</section>
+<details class="card guide"><summary>対応形式と安全性について</summary><ul><li>JSONの大きな整数や数値の桁を変更せず、そのまま整形します。重複キーは誤変換防止のためエラーにします。</li><li>CSVは引用符・改行・UTF-8 BOMに対応。CSVからJSONにする場合、先頭のゼロや日付を壊さないよう、セルを文字列として保存します。</li><li>JSONのオブジェクト配列は列名をまとめます。入れ子の値はJSON文字列にします。JSONとCSVの型は完全には往復できません。</li><li>表計算式の無効化は既定で有効です。無効にしたCSVを表計算ソフトで開くと、式として認識される可能性があります。</li><li>入力1 MiB、出力4 MiB、表5,000行・200列・100,000セル、JSON64階層まで。入力は通信・保存しません。</li></ul></details>
+</main>
+<footer class="footer">データ整形ツール ・ 無料 / MITライセンス</footer>
+<noscript><p>このツールを使うにはJavaScriptを有効にしてください。</p></noscript>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
