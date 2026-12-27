@@ -14,7 +14,7 @@ function showError(e){
   setStatus("入力を確認してください。");ready=false;outputRaw="";$("copy").disabled=true;$("download").disabled=true;output.value="";$("output-count").textContent="0 B";$("protection-count").textContent="";
 }
 function clearError(){error.hidden=true;error.textContent="";}
-function counts(){const n=inputBytes(inputRaw);$("input-count").textContent=size(n)+" / 1 MiB";run.disabled=!input.value.length||n>LIMITS.bytes;}
+function counts(){const n=inputBytes(inputRaw);$("input-count").textContent=size(n)+" / 1 MiB";run.disabled=!input.value.length||n>LIMITS.bytes;$("run-inline").disabled=run.disabled;}
 function clearResult(){
   sourceTable=null;resultTable=null;selected=[];ready=false;outputRaw="";output.value="";$("output-count").textContent="0 B";$("protection-count").textContent="";$("preview-section").hidden=true;$("columns").replaceChildren();$("thead").replaceChildren();$("tbody").replaceChildren();$("copy").disabled=true;$("download").disabled=true;matchIndex=-1;updateSearch();clearError();
 }
@@ -69,6 +69,7 @@ function updateSearch(){
 }
 function nextMatch(){const q=search.value,m=findMatches(output.value,q);if(!m.positions.length)return;matchIndex=(matchIndex+1)%m.positions.length;output.focus();output.setSelectionRange(m.positions[matchIndex],m.positions[matchIndex]+q.length);$("search-count").textContent=(matchIndex+1)+" / "+m.positions.length+(m.truncated?"+":"");}
 run.addEventListener("click",convert);
+$("run-inline").addEventListener("click",()=>{if(run.disabled)return;convert();(ready?$("result-panel"):$("error")).scrollIntoView({block:"start",behavior:"auto"});});
 mode.addEventListener("change",modeChanged);
 input.addEventListener("input",()=>changed(reconcileVisibleText(inputRaw,input.value)));
 input.addEventListener("paste",e=>{
